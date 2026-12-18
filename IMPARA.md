@@ -78,3 +78,21 @@ non il `time` interno di three.js (partirebbe da un istante diverso e la barca s
 - Colori e forma dello scafo (i punti di `forma`).
 
 **Compito per te.** Aggiungi una piccola bandierina in cima all'albero (un `PlaneGeometry` 0.6×0.3) che sventola come la vela. Poi prova a mettere la barca a `position.x = 40`: perché galleggia ancora bene?
+
+---
+
+## Passo 5 — Camera libera e post-processing leggero
+
+**Cosa ho fatto e perché.**
+- **Camera libera** con `OrbitControls`: trascini per girare intorno, rotella o pizzico per avvicinarti, due dita (tasto destro) per spostarti.
+  Di default il bersaglio *segue la barca* (si ammorbidisce con `lerp`); premi **F** per liberarlo e andare dove vuoi. Il limite `maxPolarAngle` evita di finire sott'acqua.
+- **Post-processing** (`post.ts`): la scena non va più direttamente sullo schermo; con `pass(scena, camera)` la disegno in una texture e poi la elaboro:
+  *bloom* (le luci forti sbavano intorno: schiuma e, dal passo 6, i lampi) e *vignettatura* (angoli appena più scuri).
+  È una catena di "nodi": `colore + luce`, poi `× vignetta`. Aggiungere un effetto = aggiungere un nodo.
+
+**Cosa puoi cambiare.**
+- `bloom(colore, 0.35, 0.5, 0.9)`: forza, raggio, soglia. Soglia `0.5` = tutto sbava; `1.5` = quasi niente.
+- La vignettatura: `0.35` e `0.65` in `mul(...)` (più alto il primo = angoli più scuri).
+- Aggiungi `?post=0` all'indirizzo per confrontare con e senza.
+
+**Compito per te.** Aggiungi un effetto: un po' di "grana da pellicola". Cerca in `three/addons/tsl/display/` il file `FilmNode.js`, importalo e sommalo alla catena.

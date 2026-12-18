@@ -1,7 +1,9 @@
 import * as THREE from "three/webgpu";
 import { creaBarca } from "./barca";
 import { creaCielo } from "./cielo";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { creaMare, tempoMare } from "./mare";
+import { creaPost } from "./post";
 
 const canvas = document.getElementById("c") as HTMLCanvasElement;
 const info = document.getElementById("info") as HTMLElement;
@@ -28,7 +30,19 @@ scena.add(luceLunare);
 const cielo = creaCielo();
 scena.add(cielo);
 camera.position.set(-16, 7, 19);
-camera.lookAt(0, 3, 0);
+
+// Camera libera: trascini per girare, pizzichi/rotella per avvicinarti, due dita (o tasto destro) per spostarti.
+const controlli = new OrbitControls(camera, canvas);
+controlli.target.set(0, 3, 0);
+controlli.enableDamping = true;
+controlli.minDistance = 6;
+controlli.maxDistance = 400;
+controlli.maxPolarAngle = Math.PI * 0.495; // non si va sotto il mare
+let segui = true; // il bersaglio della camera segue la barca (tasto F per liberarlo)
+addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "f") segui = !segui;
+});
+const post = creaPost(renderer, scena, camera);
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -42,5 +56,11 @@ renderer.setAnimationLoop(() => {
   tempoMare.value = orologio.elapsedTime;
   barca.aggiorna(orologio.elapsedTime, dt);
   cielo.position.copy(camera.position); // il cielo ci segue: non ci si arriva mai
-  renderer.render(scena, camera);
+  if (segui) {
+    const prima = controlli.target.clone();
+    controlli.target.lerp(barca.gruppo.position, 1 - Math.exp(-dt * 4));
+    camera.position.add(controlli.target.clone().sub(prima)); // la camera accompagna il bersaglio
+  }
+  controlli.update();
+  post.disegna();
 });
