@@ -40,3 +40,21 @@ Lo scrivo in **TSL** (Three Shading Language): codice TypeScript che three.js tr
 - Il `pow(..., 4)` del fresnel: 2 = riflette di più, 6 = riflette meno.
 
 **Compito per te.** Fai una "bonaccia": porta tutte le `ampiezza` a un decimo. Poi aggiungi una sesta onda lunga 120 m e alta 3 m.
+
+---
+
+## Passo 3 — Cielo e nuvole
+
+**Cosa ho fatto e perché.** Il cielo è una sfera enorme (raggio 3000 m) disegnata *da dentro* (`BackSide`) che segue la camera: così non la raggiungi mai.
+Il suo colore si calcola dalla **direzione** in cui guardi (`normalize(positionWorld - cameraPosition)`): all'orizzonte è lo stesso grigio della nebbia del mare
+(così il mare e il cielo si fondono), verso lo zenit diventa scuro.
+Le nuvole sono **rumore frattale** (`mx_fractal_noise_float`): tanti strati di "macchie" sempre più piccole sommati insieme. Lo proietto su un piano alto
+(`dir.xz / (dir.y + 0.25)`): è un trucco di prospettiva, le nuvole si stringono verso l'orizzonte. Il vento è solo uno scorrimento lento delle coordinate con `time`.
+
+**Cosa puoi cambiare.**
+- `smoothstep(-0.3, 0.25, rumore)`: più il primo numero è alto, meno nuvole (prova `0.1` per un cielo quasi sereno).
+- `piano.mul(1.3)`: nuvole più grandi (0.6) o più piccole (3).
+- I colori `nuvolaChiara` e `nuvolaScura`; `vento`.
+
+**Compito per te.** Fai il tramonto: cambia `coloriMare.orizzonte` in un arancione scuro (`0x7a4a2a`) in `mare.ts` e guarda come cambiano insieme cielo, mare e nebbia.
+Perché cambiano tutti? (Suggerimento: `uniform` è un valore condiviso.)

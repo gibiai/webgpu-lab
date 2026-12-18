@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { creaCielo } from "./cielo";
 import { creaMare } from "./mare";
 
 const canvas = document.getElementById("c") as HTMLCanvasElement;
@@ -12,15 +13,15 @@ const backend = (renderer as unknown as { backend?: { isWebGPUBackend?: boolean 
 info.textContent = `motore: ${backend}`;
 
 const scena = new THREE.Scene();
-scena.background = new THREE.Color(0x0b1020);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
 camera.position.set(4, 3, 6);
 camera.lookAt(0, 0, 0);
 
 scena.add(creaMare());
-scena.background = new THREE.Color(0x3b4856);
+const cielo = creaCielo();
+scena.add(cielo);
 camera.position.set(0, 9, 40);
-camera.lookAt(0, 2, 0);
+camera.lookAt(0, 14, 0);
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -30,5 +31,6 @@ addEventListener("resize", () => {
 
 renderer.setAnimationLoop((t) => {
   void t;
+  cielo.position.copy(camera.position); // il cielo ci segue: non ci si arriva mai
   renderer.render(scena, camera);
 });
