@@ -1,9 +1,16 @@
 import * as THREE from "three/webgpu";
 import type { Node } from "three/webgpu";
-import { cameraPosition, dot, float, length, max, mix, normalize, positionLocal, positionWorld, pow, sin, cos, smoothstep, time, uniform, vec2, vec3 } from "three/tsl";
+import { cameraPosition, dot, float, length, max, mix, normalize, positionLocal, positionWorld, pow, sin, cos, smoothstep, uniform, vec2, vec3 } from "three/tsl";
 import { ONDE, parametri } from "./onde";
 
 /** Colori e luce che il mare deve conoscere: li cambia il resto della scena (lampi, ora del giorno). */
+/**
+ * Il tempo del mare. È un valore che aggiorniamo noi a ogni frame (main.ts) e che usano SIA lo shader SIA la barca:
+ * se usassimo il `time` interno di three.js, partirebbe da un istante diverso dal nostro orologio e la barca sarebbe
+ * sempre un po' fuori fase rispetto all'onda.
+ */
+export const tempoMare = uniform(0);
+
 export const coloriMare = {
   fondo: uniform(new THREE.Color(0x04141c)),
   orizzonte: uniform(new THREE.Color(0x3b4856)),
@@ -16,7 +23,7 @@ function altezzaTSL(p: ReturnType<typeof vec2>) {
   let h: Node<"float"> = float(0);
   for (const o of ONDE) {
     const { dx, dz, k, w } = parametri(o);
-    h = h.add(sin(dot(p, vec2(dx, dz)).mul(k).sub(time.mul(w))).mul(o.ampiezza));
+    h = h.add(sin(dot(p, vec2(dx, dz)).mul(k).sub(tempoMare.mul(w))).mul(o.ampiezza));
   }
   return h;
 }
@@ -27,7 +34,7 @@ function pendenzaTSL(p: ReturnType<typeof vec2>) {
   let az: Node<"float"> = float(0);
   for (const o of ONDE) {
     const { dx, dz, k, w } = parametri(o);
-    const c = cos(dot(p, vec2(dx, dz)).mul(k).sub(time.mul(w))).mul(o.ampiezza * k);
+    const c = cos(dot(p, vec2(dx, dz)).mul(k).sub(tempoMare.mul(w))).mul(o.ampiezza * k);
     ax = ax.add(c.mul(dx));
     az = az.add(c.mul(dz));
   }

@@ -58,3 +58,23 @@ Le nuvole sono **rumore frattale** (`mx_fractal_noise_float`): tanti strati di "
 
 **Compito per te.** Fai il tramonto: cambia `coloriMare.orizzonte` in un arancione scuro (`0x7a4a2a`) in `mare.ts` e guarda come cambiano insieme cielo, mare e nebbia.
 Perché cambiano tutti? (Suggerimento: `uniform` è un valore condiviso.)
+
+---
+
+## Passo 4 — Una barca che galleggia sulle onde
+
+**Cosa ho fatto e perché.** La barca è fatta con forme semplici: lo scafo è una forma vista dall'alto (con la prua a punta) *estrusa* verso l'alto
+(`ExtrudeGeometry`), poi cabina, albero, boma e una vela triangolare. Per farla galleggiare non serve la fisica: a ogni frame
+1. chiedo al mare l'altezza in 5 punti sotto lo scafo (`altezzaMare` in `onde.ts`) e prendo la media → la barca sale e scende;
+2. chiedo la pendenza (`pendenzaMare`) e giro la barca in modo che il suo "su" coincida con la **normale** dell'acqua → beccheggia e rolla da sola;
+3. ammorbidisco con `slerp`: la barca è pesante e non segue ogni increspatura.
+
+Il punto delicato: **mare e barca devono usare lo stesso tempo**. Per questo il tempo è un `uniform` (`tempoMare`) che aggiorniamo noi,
+non il `time` interno di three.js (partirebbe da un istante diverso e la barca sarebbe sempre un po' fuori fase).
+
+**Cosa puoi cambiare.**
+- La velocità con cui la barca segue l'onda: il `5` in `1 - Math.exp(-dt * 5)` (1 = molle, 20 = rigida).
+- L'angolo di rotta `0.35` (prua di traverso alle onde: provalo a `0` e a `1.57`).
+- Colori e forma dello scafo (i punti di `forma`).
+
+**Compito per te.** Aggiungi una piccola bandierina in cima all'albero (un `PlaneGeometry` 0.6×0.3) che sventola come la vela. Poi prova a mettere la barca a `position.x = 40`: perché galleggia ancora bene?
