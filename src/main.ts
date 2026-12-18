@@ -1,4 +1,5 @@
 import * as THREE from "three/webgpu";
+import { creaMare } from "./mare";
 
 const canvas = document.getElementById("c") as HTMLCanvasElement;
 const info = document.getElementById("info") as HTMLElement;
@@ -16,8 +17,10 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 50
 camera.position.set(4, 3, 6);
 camera.lookAt(0, 0, 0);
 
-const cubo = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshNormalMaterial());
-scena.add(cubo);
+scena.add(creaMare());
+scena.background = new THREE.Color(0x3b4856);
+camera.position.set(0, 9, 40);
+camera.lookAt(0, 2, 0);
 
 addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -26,7 +29,6 @@ addEventListener("resize", () => {
 });
 
 renderer.setAnimationLoop((t) => {
-  cubo.rotation.y = t / 1000;
-  cubo.rotation.x = t / 1700;
+  void t;
   renderer.render(scena, camera);
 });
