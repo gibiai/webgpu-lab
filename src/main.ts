@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 import { creaBarca } from "./barca";
 import { creaCielo } from "./cielo";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { creaLampi } from "./lampi";
 import { creaMare, tempoMare } from "./mare";
 import { creaPost } from "./post";
 
@@ -14,6 +15,8 @@ renderer.setSize(innerWidth, innerHeight);
 await renderer.init();
 const backend = (renderer as unknown as { backend?: { isWebGPUBackend?: boolean } }).backend?.isWebGPUBackend ? "WebGPU" : "WebGL2 (ripiego)";
 info.textContent = `motore: ${backend}`;
+let frame = 0;
+let ultimo = performance.now();
 
 const scena = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 5000);
@@ -27,6 +30,7 @@ scena.add(new THREE.HemisphereLight(0x8fa3b8, 0x0b1820, 1.1));
 const luceLunare = new THREE.DirectionalLight(0xb7c8e0, 2.2);
 luceLunare.position.set(-40, 50, -60);
 scena.add(luceLunare);
+const lampi = creaLampi(luceLunare, 2.2);
 const cielo = creaCielo();
 scena.add(cielo);
 camera.position.set(-16, 7, 19);
@@ -54,6 +58,7 @@ const orologio = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(orologio.getDelta(), 0.1);
   tempoMare.value = orologio.elapsedTime;
+  lampi.aggiorna(orologio.elapsedTime);
   barca.aggiorna(orologio.elapsedTime, dt);
   cielo.position.copy(camera.position); // il cielo ci segue: non ci si arriva mai
   if (segui) {
@@ -63,4 +68,11 @@ renderer.setAnimationLoop(() => {
   }
   controlli.update();
   post.disegna();
+  frame += 1;
+  const ora = performance.now();
+  if (ora - ultimo > 1000) {
+    info.textContent = `motore: ${backend} · ${Math.round((frame * 1000) / (ora - ultimo))} fps · F = camera libera`;
+    frame = 0;
+    ultimo = ora;
+  }
 });

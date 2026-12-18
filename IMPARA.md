@@ -96,3 +96,58 @@ non il `time` interno di three.js (partirebbe da un istante diverso e la barca s
 - Aggiungi `?post=0` all'indirizzo per confrontare con e senza.
 
 **Compito per te.** Aggiungi un effetto: un po' di "grana da pellicola". Cerca in `three/addons/tsl/display/` il file `FilmNode.js`, importalo e sommalo alla catena.
+
+---
+
+## Passo 6 — Lampi e contatore di fps
+
+**Cosa ho fatto e perché.** `lampi.ts` tiene un valore da 0 a 1 (`coloriMare.lampo`, un `uniform`) che cielo, nuvole e mare sommano al loro colore:
+a ogni lampo ci sono 2–3 *guizzi* ravvicinati che salgono di colpo e scendono con `exp(-dt * 9)` (decadimento esponenziale: è così che si spengono quasi tutte le cose in natura).
+Nello stesso momento una luce direzionale vera (`DirectionalLight`) si accende, quindi anche la barca si illumina. Il bloom del passo 5 fa il resto.
+In basso la pagina scrive gli **fps** (immagini al secondo): è il primo numero da guardare quando qualcosa va lento.
+
+**Cosa puoi cambiare.**
+- La frequenza: `5 + Math.random() * 9` = secondi fra un lampo e l'altro.
+- La durata: il `9` in `Math.exp(-dt * 9)` (più basso = lampo più lungo).
+- Apri la pagina con `?lampo=1` per averne uno subito.
+
+**Compito per te.** Aggiungi il tuono: dopo ogni lampo, con un ritardo di 1–3 secondi (la luce arriva prima del suono!), fai un piccolo scossone alla camera
+(sposta `camera.position.y` di 0.3 e riportala giù in mezzo secondo).
+
+---
+
+## Dove entra il C++ (e il percorso per arrivare a un piccolo gioco)
+
+### Cosa fa già la scheda grafica e cosa no
+Fino a qui tutto il lavoro pesante è nello shader (onde, cielo): la GPU lo fa in parallelo su milioni di punti. Quello che la GPU **non** fa bene è la
+logica "a stati" di un gioco: collisioni, fisica di tanti oggetti che si urtano, intelligenza dei nemici, pathfinding. Quelle cose girano sul processore, in JavaScript.
+Il JavaScript è abbastanza veloce per un gioco piccolo; quando i corpi sono centinaia o la fisica deve essere precisa, serve codice più veloce e più prevedibile.
+
+### WebAssembly (WASM): il C++ dentro il browser
+**WebAssembly** è un formato binario che il browser esegue quasi alla velocità del codice nativo. Si scrive in C++ (o Rust), si compila con **Emscripten**
+(`emcc`), e si chiama da JavaScript come una libreria. Non sostituisce JavaScript: lo affianca per le parti pesanti.
+Esempi concreti per questo progetto:
+- **Fisica rigida con Jolt Physics** (C++, MIT): scatole, palle, ragdoll, veicoli, cinture. Esiste già compilata per il web (`jolt-physics` su npm, build WASM).
+  Sarebbe il passo giusto per far *urtare* la barca con altri oggetti e farle caricare acqua. Il pattern: Jolt calcola le posizioni, tu le copi sulle `Mesh` di three.js ogni frame.
+- **Rapier** (Rust, WASM) è l'alternativa più semplice da installare (`@dimforge/rapier3d-compat`).
+- **Percorsi / mappe grandi / simulazioni**: un tuo modulo C++ che riempie un buffer di numeri, che passi a three.js come `BufferAttribute` o a un compute shader.
+
+### Regole d'oro quando si mescola JS e WASM
+1. **Misura prima.** Apri gli strumenti del browser (Performance): se il collo di bottiglia è il disegno, il C++ non aiuta. Aiuta solo se il tempo va nella logica.
+2. **Il confine costa.** Passare dati fra JS e WASM non è gratis: passa grandi blocchi (array di float) una volta per frame, non tante chiamate piccole.
+3. **Memoria condivisa.** Il WASM ha un suo blocco di memoria; JavaScript lo vede come `Float32Array` sullo stesso buffer: niente copie.
+4. **Thread.** Per usare più core serve un *Web Worker* (e per la memoria condivisa gli header `COOP/COEP` sul server).
+
+### E la GPU? Compute shader
+WebGPU permette anche i **compute shader** (calcoli generici sulla GPU, senza disegnare): in TSL sono `Fn(...).compute(n)`. Vanno bene per decine di migliaia di
+particelle (pioggia, spruzzi, stormi) e per le onde "interattive". È l'alternativa al C++ quando il problema è *molto parallelo* (tanti oggetti uguali); il C++/WASM va meglio quando è *molto sequenziale o pieno di ramificazioni* (fisica, IA).
+
+### Percorso consigliato: dalla nave a un piccolo gioco (6 tappe)
+1. **Controllo**: fai guidare la barca con tastiera/tocco (timone e vela: una velocità e un angolo; la camera la segue). Niente di nuovo da imparare, solo *input* e `dt`.
+2. **Un obiettivo**: raccogli 10 boe nel tempo; punteggio a schermo (HTML sopra il canvas). È già un gioco.
+3. **Pericoli**: scogli (cerchi di collisione semplici, in JS) e fulmini che colpiscono se stai fermo. Qui impari collisioni 2D sul piano del mare.
+4. **Suono**: vento, onde, tuono con ritardo (Web Audio API); è metà dell'atmosfera.
+5. **Fisica vera**: sostituisci le collisioni a mano con **Jolt (WASM)** o Rapier: la barca urta, ruota, sposta oggetti. Primo contatto con WASM, guidato dalle "regole d'oro".
+6. **Rifinitura e telefono**: livelli di qualità (meno onde/vertici su iPhone), `?post=0`, salvataggio del record in `localStorage`, installabile come PWA.
+
+Letture/riferimenti consigliati (sono pagine esterne: controlla sempre le versioni): la documentazione di three.js su TSL e `WebGPURenderer`; il repository di Jolt Physics (`jrouwe/JoltPhysics.js`); la guida di Emscripten ("Emscripten Tutorial") per compilare il tuo primo `.cpp` in `.wasm`.
